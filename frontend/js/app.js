@@ -94,17 +94,17 @@ function renderizarServicos() {
     const detalhe = DETALHES_SERVICO[servico.nome] || { descricao: "", selo: null };
     const selecionado = servico.id === estado.servicoId;
     return `
-      <button type="button" class="servico${selecionado ? " selecionado" : ""}" data-servico="${servico.id}">
+      <button type="button" class="servico${selecionado ? " selecionado" : ""}" data-servico="${Number(servico.id)}" aria-pressed="${selecionado}">
         ${detalhe.selo ? `<span class="servico-selo">${escapar(detalhe.selo)}</span>` : ""}
         <span>
           <span class="servico-topo">
-            <h3>${escapar(servico.nome)}</h3>
+            <span class="servico-nome">${escapar(servico.nome)}</span>
             <span class="servico-marca">${selecionado ? "✓" : ""}</span>
           </span>
           <span class="servico-descricao">${escapar(detalhe.descricao)}</span>
         </span>
         <span class="servico-rodape">
-          <span class="servico-duracao">${servico.duracao_minutos} min • sinal de ${reais(servico.sinal_centavos)}</span>
+          <span class="servico-duracao">${Number(servico.duracao_minutos)} min • sinal de ${reais(servico.sinal_centavos)}</span>
           <span class="servico-preco">${reais(servico.preco_centavos)}</span>
         </span>
       </button>`;
@@ -133,9 +133,9 @@ function renderizarHorarios() {
     const selecionado = horario === estado.horario;
     return `
       <button type="button" class="horario${selecionado ? " selecionado" : ""}${indisponivel ? " ocupado" : ""}"
-        data-horario="${horario}" ${indisponivel ? "disabled" : ""}>
+        data-horario="${escapar(horario)}" aria-pressed="${selecionado}" ${indisponivel ? "disabled" : ""}>
         <span class="horario-topo">
-          <time>${horario}</time>
+          <time>${escapar(horario)}</time>
           <i class="bolinha ${indisponivel ? "ocupado" : "livre"}"></i>
         </span>
         <small>${ocupado ? "Ocupado" : passado ? "Já passou" : `Livre • até ${somarMinutos(horario)}`}</small>
@@ -180,7 +180,7 @@ function renderizarFila() {
       <div class="cadeira">
         <div class="cadeira-topo">
           <span class="situacao atendimento">Em atendimento agora</span>
-          <span>${naCadeira.horario} → <strong class="dourado">${somarMinutos(naCadeira.horario)}</strong></span>
+          <span>${escapar(naCadeira.horario)} → <strong class="dourado">${somarMinutos(naCadeira.horario)}</strong></span>
         </div>
         <div class="cadeira-corpo">
           <div>
@@ -198,14 +198,14 @@ function renderizarFila() {
         <span class="situacao livre">Cadeira livre</span>
         <p class="cadeira-nome">Pronto para o próximo corte</p>
         <p class="cadeira-servico">${primeiroLivre
-          ? `Próximo horário aberto hoje: <strong class="dourado">${primeiroLivre}</strong>`
+          ? `Próximo horário aberto hoje: <strong class="dourado">${escapar(primeiroLivre)}</strong>`
           : "Sem horário livre restante hoje. Escolha outro dia abaixo."}</p>
       </div>`;
 
   $("fila-proximos").innerHTML = proximos.length
     ? proximos.slice(0, 3).map((a, indice) => `
         <div class="fila-item">
-          <span><time>${a.horario}</time> ${escapar(a.servico_nome)}</span>
+          <span><time>${escapar(a.horario)}</time> ${escapar(a.servico_nome)}</span>
           <span class="espera">${indice === 0 ? "Próximo da vez" : `~${indice * 40} min de fila`}</span>
         </div>`).join("")
     : `<p class="texto-suave">Nenhum cliente aguardando na fila. Horários livres abaixo.</p>`;
@@ -213,8 +213,22 @@ function renderizarFila() {
 
 /* ---------- Modais ---------- */
 
-function abrirModal(id) { $(id).hidden = false; }
-function fecharModal(id) { $(id).hidden = true; }
+let focoAntesDoModal = null;
+function abrirModal(id) {
+  focoAntesDoModal = document.activeElement;
+  $(id).hidden = false;
+  const primeiro = $(id).querySelector("button, textarea");
+  if (primeiro) primeiro.focus();
+}
+function fecharModal(id) {
+  $(id).hidden = true;
+  if (focoAntesDoModal) focoAntesDoModal.focus();
+}
+document.addEventListener("keydown", (evento) => {
+  if (evento.key === "Escape" && !$("modal-confirmacao").hidden) {
+    fecharModal("modal-confirmacao");
+  }
+});
 document.querySelectorAll("[data-fechar]").forEach((botao) => {
   botao.onclick = () => fecharModal(botao.dataset.fechar);
 });
@@ -260,7 +274,7 @@ async function confirmarAgendamento() {
     $("recibo").innerHTML = `
       <div><span>Cliente</span><strong>${escapar(agendamento.nome_cliente)}</strong></div>
       <div><span>Serviço</span><strong>${escapar(agendamento.servico_nome)}</strong></div>
-      <div><span>Dia e horário</span><strong>${formatarData(agendamento.data)} às ${agendamento.horario} (até ${somarMinutos(agendamento.horario)})</strong></div>
+      <div><span>Dia e horário</span><strong>${escapar(formatarData(agendamento.data))} às ${escapar(agendamento.horario)} (até ${somarMinutos(agendamento.horario)})</strong></div>
       <div><span>Total</span><strong>${reais(agendamento.preco_centavos)}</strong></div>
       <div><span>Sinal via Pix</span><strong>${reais(agendamento.sinal_centavos)}</strong></div>
       <div><span>Restante na barbearia</span><strong>${reais(agendamento.preco_centavos - agendamento.sinal_centavos)}</strong></div>`;

@@ -8,6 +8,7 @@ A Strive não forneceu token de staging neste desafio. Por isso:
 O token fica só no back-end, lido de variável de ambiente.
 """
 import uuid
+from urllib.parse import quote
 
 import httpx
 
@@ -54,6 +55,8 @@ def criar_pagamento_pix(agendamento: dict) -> dict:
             "email": agendamento["email_cliente"],
         },
     }
+    if not config.JUNTOS_SE_FAZ_BASE_URL.startswith("https://"):
+        raise GatewayError("Gateway mal configurada: a base precisa ser HTTPS.")
     try:
         resposta = httpx.post(
             f"{config.JUNTOS_SE_FAZ_BASE_URL}/payments",
@@ -61,8 +64,8 @@ def criar_pagamento_pix(agendamento: dict) -> dict:
             headers={"Authorization": f"Bearer {config.JUNTOS_SE_FAZ_TOKEN}"},
             timeout=20,
         )
-    except httpx.HTTPError as erro:
-        raise GatewayError(f"Falha ao falar com a gateway: {erro}") from erro
+    except httpx.HTTPError:
+        raise GatewayError("Falha ao falar com a gateway. Tente de novo.")
 
     if resposta.status_code >= 400:
         raise GatewayError(
@@ -73,11 +76,15 @@ def criar_pagamento_pix(agendamento: dict) -> dict:
         dados = resposta.json()
     except ValueError as erro:
         raise GatewayError("Gateway respondeu em formato inesperado.") from erro
+    gateway_id = str(dados.get("id", "")).strip()
+    pix = _extrair_pix(dados)
+    if not gateway_id or not pix:
+        raise GatewayError("Gateway respondeu sem id ou sem código Pix.")
     return {
-        "gateway_id": str(dados.get("id", "")) or None,
+        "gateway_id": gateway_id,
         "status": dados.get("status", "pending"),
         "modo_pagamento": "sandbox",
-        "pix_copia_e_cola": _extrair_pix(dados),
+        "pix_copia_e_cola": pix,
     }
 
 
@@ -89,14 +96,16 @@ def consultar_pagamento(gateway_id: str) -> str:
         raise GatewayError(
             "Token da gateway não configurado. Defina JUNTOS_SE_FAZ_API_TOKEN no .env."
         )
+    if not config.JUNTOS_SE_FAZ_BASE_URL.startswith("https://"):
+        raise GatewayError("Gateway mal configurada: a base precisa ser HTTPS.")
     try:
         resposta = httpx.get(
-            f"{config.JUNTOS_SE_FAZ_BASE_URL}/payments/{gateway_id}",
+            f"{config.JUNTOS_SE_FAZ_BASE_URL}/payments/{quote(gateway_id, safe='')}",
             headers={"Authorization": f"Bearer {config.JUNTOS_SE_FAZ_TOKEN}"},
             timeout=20,
         )
-    except httpx.HTTPError as erro:
-        raise GatewayError(f"Falha ao falar com a gateway: {erro}") from erro
+    except httpx.HTTPError:
+        raise GatewayError("Falha ao falar com a gateway. Tente de novo.")
 
     if resposta.status_code >= 400:
         raise GatewayError(

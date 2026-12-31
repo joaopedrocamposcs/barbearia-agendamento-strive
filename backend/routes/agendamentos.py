@@ -2,7 +2,11 @@
 
 O front manda só serviço, dia, horário, nome e e-mail.
 Preço e sinal são calculados aqui, a partir do banco.
+A listagem pública devolve só serviço, dia, horário e status:
+nome e e-mail de cliente nunca vão para a fila pública.
 """
+import sqlite3
+
 from fastapi import APIRouter, HTTPException
 
 from backend.database import conectar
@@ -46,33 +50,37 @@ def criar_agendamento(dados: NovoAgendamento):
             raise HTTPException(409, "Esse horário já está ocupado. Escolha outro.")
 
         preco = servico["preco_centavos"]
-        cursor = banco.execute(
-            """
-            INSERT INTO agendamentos
-                (nome_cliente, email_cliente, servico_id, data, horario,
-                 preco_centavos, sinal_centavos)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                dados.nome_cliente,
-                dados.email_cliente,
-                dados.servico_id,
-                dados.data,
-                dados.horario,
-                preco,
-                preco // 2,  # sinal de 50%, calculado no servidor
-            ),
-        )
+        try:
+            cursor = banco.execute(
+                """
+                INSERT INTO agendamentos
+                    (nome_cliente, email_cliente, servico_id, data, horario,
+                     preco_centavos, sinal_centavos)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    dados.nome_cliente,
+                    dados.email_cliente,
+                    dados.servico_id,
+                    dados.data,
+                    dados.horario,
+                    preco,
+                    preco // 2,  # sinal de 50%, calculado no servidor
+                ),
+            )
+        except sqlite3.IntegrityError:
+            # Índice único pegou dois pedidos simultâneos no mesmo horário.
+            raise HTTPException(409, "Esse horário já está ocupado. Escolha outro.")
         return _buscar_agendamento(banco, cursor.lastrowid)
 
 
 @router.get("/agendamentos")
 def listar_agendamentos():
-    """Lista simples dos agendamentos, do mais novo para o mais antigo."""
+    """Fila pública: só o que a tela usa, sem nome nem e-mail de cliente."""
     with conectar() as banco:
         return [dict(linha) for linha in banco.execute(
             """
-            SELECT a.*, s.nome AS servico_nome
+            SELECT a.id, a.data, a.horario, a.status, s.nome AS servico_nome
             FROM agendamentos a JOIN servicos s ON s.id = a.servico_id
             ORDER BY a.id DESC
             """
@@ -81,17 +89,48 @@ def listar_agendamentos():
 
 @router.get("/agendamentos/{agendamento_id}")
 def ver_agendamento(agendamento_id: int):
+    """Consulta sem dado pessoal: serviço, dia, horário, valores e status."""
     with conectar() as banco:
-        return _buscar_agendamento(banco, agendamento_id)
+        agendamento = _buscar_agendamento(banco, agendamento_id)
+    return {
+        chave: agendamento[chave]
+        for chave in (
+            "id", "servico_nome", "data", "horario",
+            "preco_centavos", "sinal_centavos", "status",
+        )
+    }
 
 
 @router.post("/agendamentos/{agendamento_id}/pagamento", status_code=201)
 def pagar_sinal(agendamento_id: int):
-    """Cria o Pix do sinal na gateway em sandbox e salva o retorno."""
+    """Cria o Pix do sinal na gateway em sandbox e salva o retorno.
+
+    Se já existe Pix pendente deste agendamento, devolve o mesmo em vez
+    de criar outra cobrança a cada clique.
+    """
     with conectar() as banco:
         agendamento = _buscar_agendamento(banco, agendamento_id)
         if agendamento["status"] == "confirmado":
             raise HTTPException(409, "Esse agendamento já está confirmado.")
+        pendente = banco.execute(
+            """
+            SELECT * FROM pagamentos
+            WHERE agendamento_id = ? AND gateway_id IS NOT NULL
+              AND pix_copia_e_cola IS NOT NULL
+              AND status NOT IN ('refused', 'rejected', 'cancelled', 'failed', 'erro')
+            ORDER BY id DESC LIMIT 1
+            """,
+            (agendamento_id,),
+        ).fetchone()
+    if pendente is not None and agendamento["status"] == "aguardando_pagamento":
+        simulado = str(pendente["gateway_id"]).startswith(("sandbox-simulado-", "mock-"))
+        return {
+            "agendamento_id": agendamento_id,
+            "gateway_id": pendente["gateway_id"],
+            "status": pendente["status"],
+            "modo_pagamento": "sandbox-simulado" if simulado else "sandbox",
+            "pix_copia_e_cola": pendente["pix_copia_e_cola"],
+        }
 
     try:
         resultado = pagamento.criar_pagamento_pix(agendamento)
@@ -144,6 +183,17 @@ def atualizar_status(agendamento_id: int):
     if ultimo is None:
         return {"agendamento_id": agendamento_id, "status": agendamento["status"]}
 
+    simulado = str(ultimo["gateway_id"]).startswith(("sandbox-simulado-", "mock-"))
+    if agendamento["status"] == "confirmado":
+        # Confirmado não rebaixa: status final fica final.
+        return {
+            "agendamento_id": agendamento_id,
+            "status": "confirmado",
+            "status_gateway": ultimo["status"],
+            "modo_pagamento": "sandbox-simulado" if simulado else "sandbox",
+            "pix_copia_e_cola": ultimo["pix_copia_e_cola"],
+        }
+
     try:
         status_gateway = pagamento.consultar_pagamento(ultimo["gateway_id"])
     except pagamento.GatewayError as erro:
@@ -165,7 +215,6 @@ def atualizar_status(agendamento_id: int):
             "UPDATE agendamentos SET status = ? WHERE id = ?",
             (novo_status, agendamento_id),
         )
-    simulado = str(ultimo["gateway_id"]).startswith(("sandbox-simulado-", "mock-"))
     return {
         "agendamento_id": agendamento_id,
         "status": novo_status,

@@ -38,15 +38,15 @@ class NovoAgendamento(BaseModel):
     @classmethod
     def nome_valido(cls, valor: str) -> str:
         valor = valor.strip()
-        if len(valor) < 2:
-            raise ValueError("Informe seu nome.")
+        if len(valor) < 2 or len(valor) > 120:
+            raise ValueError("Informe seu nome (até 120 caracteres).")
         return valor
 
     @field_validator("email_cliente")
     @classmethod
     def email_valido(cls, valor: str) -> str:
         valor = valor.strip().lower()
-        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", valor):
+        if len(valor) > 254 or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", valor):
             raise ValueError("Informe um e-mail válido.")
         return valor
 
@@ -59,7 +59,7 @@ class NovoAgendamento(BaseModel):
             raise ValueError("Data inválida. Use AAAA-MM-DD.")
         if dia < datetime.now(FUSO_FORTALEZA).date():
             raise ValueError("Escolha um dia de hoje em diante.")
-        return valor
+        return dia.isoformat()  # formato único AAAA-MM-DD no banco e na tela
 
     @field_validator("horario")
     @classmethod

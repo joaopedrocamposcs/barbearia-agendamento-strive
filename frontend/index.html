@@ -108,10 +108,10 @@
           <h2 id="passo3-titulo">Seus dados &amp; pagamento</h2>
           <div class="form-grade">
             <label class="campo">Seu nome completo *
-              <input type="text" id="nome" placeholder="Ex: Lucas Andrade" autocomplete="name">
+              <input type="text" id="nome" placeholder="Ex: Lucas Andrade" autocomplete="name" maxlength="120">
             </label>
             <label class="campo">E-mail *
-              <input type="email" id="email" placeholder="voce@email.com" autocomplete="email">
+              <input type="email" id="email" placeholder="voce@email.com" autocomplete="email" maxlength="254">
             </label>
           </div>
 
@@ -119,8 +119,8 @@
             <div>
               <p class="pagamento-titulo">Sinal via Pix</p>
               <p class="pagamento-texto">
-                Você paga agora só o sinal, metade do serviço, em ambiente de testes.
-                O Pix é gerado pelo servidor em ambiente de testes, sem cobrança real. O restante é pago na João Barbearia.
+                Você paga agora só o sinal, metade do serviço. O Pix é gerado
+                pelo servidor em ambiente de testes, sem cobrança real. O restante é pago na João Barbearia.
               </p>
             </div>
             <strong id="pagamento-sinal" class="pagamento-valor">R$ 0,00</strong>
@@ -167,12 +167,12 @@
       <div class="confirmacao-topo">
         <span class="confirmacao-check" aria-hidden="true">✓</span>
         <p class="passo-rotulo">Reserva registrada</p>
-        <h2 id="confirmacao-titulo">Horário garantido!</h2>
-        <p class="texto-suave">Seu horário já está salvo na agenda da João Barbearia.</p>
+        <h2 id="confirmacao-titulo">Horário reservado</h2>
+        <p class="texto-suave">Seu horário está salvo na agenda e confirma quando o sinal for pago.</p>
       </div>
       <div id="recibo" class="recibo"></div>
       <div id="pix-caixa" class="pix-caixa">
-        <p class="pagamento-titulo">Pix copia e cola do sinal</p>
+        <label class="pagamento-titulo" for="pix-codigo">Pix copia e cola do sinal</label>
         <textarea id="pix-codigo" rows="3" readonly placeholder="O código Pix aparece aqui quando a gateway responder."></textarea>
         <div class="modal-acoes">
           <button type="button" id="copiar-pix" class="botao-secundario">Copiar Pix</button>

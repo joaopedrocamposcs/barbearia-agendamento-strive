@@ -29,6 +29,7 @@ HORARIOS = [
 def conectar():
     conexao = sqlite3.connect(config.DATABASE_PATH)
     conexao.row_factory = sqlite3.Row
+    conexao.execute("PRAGMA foreign_keys = ON")
     try:
         yield conexao
         conexao.commit()
@@ -69,6 +70,23 @@ def criar_tabelas() -> None:
             );
             """
         )
+        # Trava contra dois agendamentos no mesmo horário (corrida entre
+        # pedidos simultâneos). Só cria se não houver duplicado antigo.
+        duplicado = banco.execute(
+            """
+            SELECT 1 FROM agendamentos
+            WHERE status != 'pagamento_recusado'
+            GROUP BY data, horario HAVING COUNT(*) > 1 LIMIT 1
+            """
+        ).fetchone()
+        if duplicado is None:
+            banco.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_agendamento_horario
+                ON agendamentos (data, horario)
+                WHERE status != 'pagamento_recusado'
+                """
+            )
         total = banco.execute("SELECT COUNT(*) FROM servicos").fetchone()[0]
         if total == 0:
             banco.executemany(

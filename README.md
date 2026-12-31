@@ -74,6 +74,7 @@ barbearia-agendamento-strive/
       pagamento.py     integração com a gateway Juntos Se Faz
   frontend/
     index.html
+    favicon.svg
     css/style.css
     js/api.js          chamadas para a API
     js/app.js          escolha de serviço, dia, horário e pagamento
@@ -112,7 +113,7 @@ o Windows não reconhece `pip` ou `uvicorn` sozinhos no terminal.
 ### Linux/macOS
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/joaopedrocamposcs/barbearia-agendamento-strive.git
 cd barbearia-agendamento-strive
 python -m venv .venv
 source .venv/bin/activate
@@ -188,16 +189,29 @@ está confirmado, 422 para dado inválido e 502 quando a gateway falha.
    mensagem e o agendamento nunca é confirmado sem confirmação da
    gateway.
 
+## Segurança
+
+Token só no back-end, lido do `.env`, que fica fora do Git. Preço e
+sinal são calculados no servidor a partir do banco, valor vindo do
+navegador é ignorado. As consultas ao banco são parametrizadas, a
+tela escapa o texto do cliente antes de mostrar, o CORS aceita só
+endereços locais e a listagem pública da fila devolve só serviço,
+dia, horário e status, sem nome nem e-mail de cliente.
+
 ## Testes
 
 ```bash
 python -m pytest
 ```
 
-São 8 testes. Eles cobrem listagem de serviços com sinal, criação de
-agendamento com sinal calculado no servidor, horário ocupado (409),
-e-mail inválido (422), serviço inexistente (422), agendamento
-inexistente (404), o fluxo de pagamento simulado e o sandbox sem token identificado como simulado.
+São 13 testes. Eles cobrem listagem de serviços com sinal, criação de
+agendamento com sinal calculado no servidor, preço mandado pelo
+navegador ignorado, horário ocupado (409), e-mail inválido (422),
+nome muito longo (422), serviço inexistente (422), agendamento
+inexistente (404), listagem pública sem nome nem e-mail de cliente,
+fluxo de pagamento simulado sem duplicar Pix pendente, sandbox sem
+token identificado como simulado e o fuso de Fortaleza no Windows
+sem a base de fusos.
 Nenhum teste chama a gateway real.
 
 ## Uso de IA
