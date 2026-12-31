@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>João Barbearia - Barbearia Clássica &amp; Estúdio de Corte</title>
+  <meta name="description" content="Agende seu horário na João Barbearia: serviço, grade de 40 minutos e sinal via Pix em ambiente de testes.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <header class="topo">
+    <div class="container topo-interno">
+      <a class="logo" href="#" id="logo-link" aria-label="João Barbearia, ir para agendamento">
+        <span class="logo-emblema" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 36L35 11C36.8 9.2 39.5 9.2 41 10.7C42.5 12.2 42.5 14.9 40.7 16.7L18 39.4L10 36Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9 12L25 28" stroke="#F4F1EA" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="9" cy="12" r="2.5" fill="currentColor"/>
+            <circle cx="15" cy="38" r="3.5" stroke="currentColor" stroke-width="1.8"/>
+            <circle cx="33" cy="36" r="3.5" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M18 35.5L31 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M24 5L25.1 7.9L28 9L25.1 10.1L24 13L22.9 10.1L20 9L22.9 7.9L24 5Z" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="logo-texto">
+          <strong>JOÃO</strong>
+          <small>Barbearia</small>
+        </span>
+      </a>
+
+    </div>
+  </header>
+
+  <!-- Área do cliente -->
+  <main id="visao-cliente">
+    <section class="hero">
+      <div class="container hero-grade">
+        <div>
+          <p class="selo"><span class="ponto-vivo"></span> Padrão de precisão • 40 minutos dedicados por cliente</p>
+          <h1>Corte sob medida, sem pressa e <em>sem espera imprevisível.</em></h1>
+          <p class="hero-texto">
+            Na <strong>João Barbearia</strong>, cada horário é reservado com ciclo exato de
+            <strong class="dourado">40 minutos</strong>. Acompanhe a agenda de hoje, garanta seu
+            horário em 3 passos e pague o sinal via Pix.
+          </p>
+          <ul class="hero-lista">
+            <li>Pontualidade cronometrada (40 min)</li>
+            <li>Sinal via Pix, restante na barbearia</li>
+          </ul>
+        </div>
+
+        <aside class="agenda-hoje" aria-label="Agenda de hoje">
+          <div class="agenda-hoje-topo">
+            <h2><span class="ponto-vivo verde"></span> Cadeira do João • Hoje</h2>
+            <span id="relogio" class="relogio">--:--</span>
+          </div>
+          <div id="cadeira-agora"></div>
+          <div class="proximos">
+            <div class="proximos-topo">
+              <span>Próximos horários da fila</span>
+              <span class="dourado">Ciclo: 40 min/corte</span>
+            </div>
+            <div id="fila-proximos"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="container agendamento-grade">
+      <div class="passos">
+        <section class="cartao" aria-labelledby="passo1-titulo">
+          <div class="cartao-topo">
+            <div>
+              <p class="passo-rotulo">Passo 01</p>
+              <h2 id="passo1-titulo">Escolha o seu serviço</h2>
+            </div>
+            <span class="etiqueta">Duração: <strong>40 min</strong></span>
+          </div>
+          <div id="servicos" class="servicos"><p class="texto-suave">Carregando serviços...</p></div>
+        </section>
+
+        <section class="cartao" aria-labelledby="passo2-titulo">
+          <div class="cartao-topo">
+            <div>
+              <p class="passo-rotulo">Passo 02</p>
+              <h2 id="passo2-titulo">Grade de horários</h2>
+            </div>
+            <div class="legenda">
+              <span><i class="bolinha livre"></i> Livre</span>
+              <span><i class="bolinha ocupado"></i> Ocupado</span>
+            </div>
+          </div>
+          <label class="campo campo-data">Dia
+            <input type="date" id="data">
+          </label>
+          <p class="aviso">Cada bloco representa <strong>40 minutos reservados</strong>. Horário ocupado vem direto da agenda salva no banco.</p>
+          <div id="horarios" class="horarios"><p class="texto-suave">Carregando horários...</p></div>
+        </section>
+
+        <section class="cartao" aria-labelledby="passo3-titulo">
+          <p class="passo-rotulo">Passo 03</p>
+          <h2 id="passo3-titulo">Seus dados &amp; pagamento</h2>
+          <div class="form-grade">
+            <label class="campo">Seu nome completo *
+              <input type="text" id="nome" placeholder="Ex: Lucas Andrade" autocomplete="name">
+            </label>
+            <label class="campo">E-mail *
+              <input type="email" id="email" placeholder="voce@email.com" autocomplete="email">
+            </label>
+          </div>
+
+          <div class="pagamento-caixa">
+            <div>
+              <p class="pagamento-titulo">Sinal via Pix</p>
+              <p class="pagamento-texto">
+                Você paga agora só o sinal, metade do serviço, em ambiente de testes.
+                O Pix é gerado pelo servidor em ambiente de testes, sem cobrança real. O restante é pago na João Barbearia.
+              </p>
+            </div>
+            <strong id="pagamento-sinal" class="pagamento-valor">R$ 0,00</strong>
+          </div>
+          <p id="mensagem" class="mensagem" role="status"></p>
+        </section>
+      </div>
+
+      <aside class="resumo" aria-label="Resumo da reserva">
+        <div class="resumo-topo">
+          <h2>Resumo da reserva</h2>
+          <span class="etiqueta">40 MIN</span>
+        </div>
+        <dl>
+          <div><dt>Serviço</dt><dd id="resumo-servico">Selecione um serviço</dd></div>
+          <div><dt>Dia</dt><dd id="resumo-data">--</dd></div>
+          <div><dt>Horário escolhido</dt><dd id="resumo-horario" class="dourado">--:--</dd></div>
+          <div><dt>Previsão de término</dt><dd id="resumo-termino">--:--</dd></div>
+          <div><dt>Cliente</dt><dd id="resumo-cliente">Não informado</dd></div>
+          <div><dt>Pagamento</dt><dd>Sinal via Pix</dd></div>
+        </dl>
+        <div class="resumo-total">
+          <span>Total do serviço</span>
+          <strong id="resumo-total">R$ 0,00</strong>
+        </div>
+        <p class="resumo-sinal">Sinal agora: <strong id="resumo-sinal">R$ 0,00</strong></p>
+        <button type="button" id="confirmar" class="botao-principal">Confirmar agendamento</button>
+        <p class="resumo-nota">Reserva salva na agenda da João Barbearia. Chegue com 5 minutos de antecedência.</p>
+      </aside>
+    </section>
+  </main>
+
+
+  <footer class="rodape">
+    <div class="container rodape-interno">
+      <span><strong>João Barbearia</strong> - Barbearia clássica &amp; estúdio de corte</span>
+      <span>Ciclo de 40 minutos por cliente • Sinal via Pix</span>
+    </div>
+  </footer>
+
+  <!-- Modal confirmação / Pix -->
+  <div id="modal-confirmacao" class="modal-fundo" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmacao-titulo">
+      <div class="confirmacao-topo">
+        <span class="confirmacao-check" aria-hidden="true">✓</span>
+        <p class="passo-rotulo">Reserva registrada</p>
+        <h2 id="confirmacao-titulo">Horário garantido!</h2>
+        <p class="texto-suave">Seu horário já está salvo na agenda da João Barbearia.</p>
+      </div>
+      <div id="recibo" class="recibo"></div>
+      <div id="pix-caixa" class="pix-caixa">
+        <p class="pagamento-titulo">Pix copia e cola do sinal</p>
+        <textarea id="pix-codigo" rows="3" readonly placeholder="O código Pix aparece aqui quando a gateway responder."></textarea>
+        <div class="modal-acoes">
+          <button type="button" id="copiar-pix" class="botao-secundario">Copiar Pix</button>
+          <button type="button" id="atualizar-status" class="botao-secundario">Atualizar status</button>
+        </div>
+        <p id="pix-status" class="texto-suave" role="status"></p>
+      </div>
+      <button type="button" class="botao-principal" data-fechar="modal-confirmacao">Concluir e acompanhar fila</button>
+    </div>
+  </div>
+
+  <!-- Scripts clássicos, sem type="module": módulo é bloqueado pelo
+       navegador ao abrir o arquivo direto, e a tela ficava sem serviços. -->
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
